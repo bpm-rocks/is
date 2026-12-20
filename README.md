@@ -3,7 +3,7 @@ BPM Library: Is
 
 Test if a variable exists, if it is an array and if it is a function.
 
-The library adds functions to a Bash environment so your shell scripts can leverage this extra functionality. Though it is intended to be included with [BPM](http://bpm.sh), that is not strictly necessary because this has no dependencies.
+The library adds functions to a Bash environment so your shell scripts can leverage this extra functionality. Though it is intended to be included with [BPM](https://github.com/bpm-rocks/bpm), that is not strictly necessary because this has no dependencies.
 
 
 Installation
@@ -111,7 +111,7 @@ Returns true (0) if the name is a function, false (1) otherwise.
 
 Determine if a variable is assigned, even if it is assigned an empty value.
 
-* $1 - Variable name to check.
+* $1 - Variable name to check. May include an array subscript, such as "arr[1]", to check a single element. Names that are not valid variable names return false. Do not pass untrusted input: like any Bash indirect expansion, an array subscript is evaluated, so it can run commands.
 
 Examples
 

@@ -11,9 +11,6 @@ unset undefined
 arr=(abc)
 
 # shellcheck disable=SC2034
-declare -A assoc
-
-# shellcheck disable=SC2034
 arr_empty=()
 
 # shellcheck disable=SC2034

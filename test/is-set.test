@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+# shellcheck disable=SC1091
 . bpm
 bpm::include unittest
 unittest::run
@@ -35,4 +36,38 @@ unittest::case::function-is-not-set() {
     # variables. That explains why you can have function names with colons
     # but variables must not have colons.
     ! is::set func
+}
+
+unittest::case::array-element-is-set() {
+    is::set "arr[0]"
+}
+
+unittest::case::missing-array-element-is-not-set() {
+    ! is::set "arr[1]"
+}
+
+unittest::case::empty-name-is-not-set() {
+    # Used to stop the whole script with "invalid variable name".
+    ! is::set ""
+}
+
+unittest::case::name-with-space-is-not-set() {
+    ! is::set "str str"
+}
+
+unittest::case::option-like-name-is-not-set() {
+    ! is::set -a
+}
+
+unittest::case::unterminated-subscript-is-not-set() {
+    ! is::set "arr["
+}
+
+unittest::case::empty-subscript-is-not-set() {
+    ! is::set "arr[]"
+}
+
+unittest::case::no-argument-is-not-set() {
+    # Must not fail with "unbound variable" when set -u is active.
+    ! is::set
 }

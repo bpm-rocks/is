@@ -32,7 +32,7 @@
 # Returns true (0) if the named variable exists and if it is an array.
 # Returns false (1) otherwise.
 is::array() {
-    [[ "$(declare -p "$1" 2> /dev/null)" == "declare -"[aA]* ]]
+    [[ "$(declare -p -- "${1-}" 2> /dev/null)" == "declare -"[aA]* ]]
 }
 
 
@@ -59,7 +59,7 @@ is::array() {
 # Returns true (0) if the named variable exists and if it is an associative
 # array. Returns false (1) otherwise.
 is::associativeArray() {
-    [[ "$(declare -p "$1" 2> /dev/null)" == "declare -A"* ]]
+    [[ "$(declare -p -- "${1-}" 2> /dev/null)" == "declare -A"* ]]
 }
 
 
@@ -79,7 +79,7 @@ is::associativeArray() {
 #
 # Returns true (0) if the name is a function, false (1) otherwise.
 is::function() {
-    if declare -Ff "$1" > /dev/null; then
+    if declare -Ff -- "${1-}" > /dev/null; then
         return 0
     fi
 
@@ -89,7 +89,11 @@ is::function() {
 
 # Determine if a variable is assigned, even if it is assigned an empty value.
 #
-# $1 - Variable name to check.
+# $1 - Variable name to check. May include an array subscript, such as
+#      "arr[1]", to check a single element. Names that are not valid
+#      variable names return false. Do not pass untrusted input: like any
+#      Bash indirect expansion, an array subscript is evaluated, so it can
+#      run commands.
 #
 # Examples
 #
@@ -107,5 +111,15 @@ is::function() {
 #
 # Returns true (0) if the variable is set, false (1) if the variable is unset.
 is::set() {
+    # Indirect expansion of an invalid name is a fatal error in a script, so
+    # only expand NAME or NAME[SUBSCRIPT].
+    if [[ "${1-}" != [a-zA-Z_]* || "${1%%\[*}" == *[!a-zA-Z0-9_]* ]]; then
+        return 1
+    fi
+
+    if [[ "$1" != "${1%%\[*}" && "$1" != "${1%%\[*}"\[?*\] ]]; then
+        return 1
+    fi
+
     [[ "${!1-a}" == "${!1-b}" ]]
 }

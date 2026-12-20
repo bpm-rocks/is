@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC1091
 . bpm
 bpm::include bench
-bpm::include string
 
 genTests() {
     eval "
@@ -10,7 +10,7 @@ genTests() {
         }
 
         bench::test::$1-variable() {
-            $1 BASH_VERION
+            $1 BASH_VERSION
         }
 
         bench::test::$1-command() {
@@ -27,6 +27,9 @@ isFunctionDeclare() {
     local functionList functionName
 
     functionList=$(declare -F)
+    # Word splitting is intended; this reproduces an older implementation
+    # so its speed can be compared.
+    # shellcheck disable=SC2206
     functionList=( ${functionList//declare -f /} )
 
     for functionName in "${functionList[@]}"; do
