@@ -38,6 +38,23 @@ unittest::case::associative-array-is-an-associative-array() {
     # the variable local to the setup function.
     local -A assoc
 
+    # Only read by name, through declare -p.
+    # shellcheck disable=SC2034
     assoc[key]=value
     is::associativeArray assoc
+}
+
+unittest::case::empty-name-is-not-an-associative-array() {
+    ! is::associativeArray ""
+}
+
+unittest::case::option-A-is-not-an-associative-array() {
+    # "declare -p -A" lists every associative array, which used to return
+    # true.
+    ! is::associativeArray -A
+}
+
+unittest::case::no-argument-is-not-an-associative-array() {
+    # Must not fail with "unbound variable" when set -u is active.
+    ! is::associativeArray
 }

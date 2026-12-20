@@ -41,3 +41,26 @@ unittest::case::shadow-a-command() {
     eval "ls() { :; }"
     is::function ls
 }
+
+unittest::case::empty-name-is-not-a-function() {
+    ! is::function ""
+}
+
+unittest::case::option-F-is-not-a-function() {
+    # "declare -Ff -F" lists every function, which used to return true.
+    ! is::function -F
+}
+
+unittest::case::option-x-is-not-a-function() {
+    ! is::function -x
+}
+
+unittest::case::function-named-like-an-option-is-a-function() {
+    eval "function -x { :; }"
+    is::function -x
+}
+
+unittest::case::no-argument-is-not-a-function() {
+    # Used to fail with "unbound variable" when set -u is active.
+    ! is::function
+}
