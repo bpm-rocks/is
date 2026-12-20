@@ -33,6 +33,11 @@ unittest::case::function-is-not-an-array() {
     ! is::array func
 }
 
-unitTest::case::associative-array-is-an-array() {
+unittest::case::associative-array-is-an-array() {
+    # Declared here because "declare" inside unittest::setup would make
+    # the variable local to the setup function.
+    local -A assoc
+
+    assoc[key]=value
     is::array assoc
 }

@@ -13,11 +13,11 @@ unittest::case::undefined-is-not-an-associative-array() {
     ! is::associativeArray undefined
 }
 
-unittest::case::filled-array-is-an-associative-array() {
+unittest::case::filled-array-is-not-an-associative-array() {
     ! is::associativeArray arr
 }
 
-unittest::case::empty-array-is-an-associative-array() {
+unittest::case::empty-array-is-not-an-associative-array() {
     ! is::associativeArray arr_empty
 }
 
@@ -33,6 +33,11 @@ unittest::case::function-is-not-an-associative-array() {
     ! is::associativeArray func
 }
 
-unitTest::case::associative-array-is-an-associative-array() {
+unittest::case::associative-array-is-an-associative-array() {
+    # Declared here because "declare" inside unittest::setup would make
+    # the variable local to the setup function.
+    local -A assoc
+
+    assoc[key]=value
     is::associativeArray assoc
 }
