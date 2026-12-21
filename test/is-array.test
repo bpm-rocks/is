@@ -74,3 +74,28 @@ unittest::case::no-argument-is-not-an-array() {
     # Must not fail with "unbound variable" when set -u is active.
     ! is::array
 }
+
+unittest::case::array-element-is-not-an-array() {
+    ! is::array "arr[0]"
+}
+
+unittest::case::subscript-is-not-evaluated() {
+    local dir result
+
+    dir=$(mktemp -d) || return 1
+    result=0
+
+    # The single quotes are intentional: this is the code that must not run.
+    # shellcheck disable=SC2016
+    if is::array 'z[$(touch "$dir/ran")]'; then
+        result=1
+    fi
+
+    if [[ -e "$dir/ran" ]]; then
+        result=1
+    fi
+
+    rm -rf "$dir"
+
+    return "$result"
+}

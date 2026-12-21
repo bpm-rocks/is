@@ -63,3 +63,24 @@ unittest::case::no-argument-is-not-an-associative-array() {
     # Must not fail with "unbound variable" when set -u is active.
     ! is::associativeArray
 }
+
+unittest::case::subscript-is-not-evaluated() {
+    local dir result
+
+    dir=$(mktemp -d) || return 1
+    result=0
+
+    # The single quotes are intentional: this is the code that must not run.
+    # shellcheck disable=SC2016
+    if is::associativeArray 'z[$(touch "$dir/ran")]'; then
+        result=1
+    fi
+
+    if [[ -e "$dir/ran" ]]; then
+        result=1
+    fi
+
+    rm -rf "$dir"
+
+    return "$result"
+}

@@ -1,9 +1,25 @@
 #!/usr/bin/env bash
 
+# Internal. Determine if the argument is a plain variable name: a letter or
+# underscore followed by letters, digits and underscores. Array elements such
+# as "arr[1]" are not plain names. Only pattern matching is used, so the name
+# is never evaluated. The characters are listed instead of using ranges like
+# [a-z], whose meaning depends on the locale. No local variables are used, so
+# they can not hide the caller's variables.
+#
+# $1 - The name to check.
+#
+# Returns true (0) for a plain variable name, false (1) otherwise.
+is::_isName() {
+    [[ -n "${1-}" && "$1" != [0123456789]* && "$1" != *[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_]* ]]
+}
+
+
 # Determine if a given environment variable exists and if it is an array.
 # This is true for normal arrays and for associative arrays.
 #
-# $1 - Name of environment variable.
+# $1 - Name of environment variable. Only plain variable names are accepted;
+#      anything else, such as "arr[1]", returns false.
 #
 # Examples
 #
@@ -32,6 +48,7 @@
 # Returns true (0) if the named variable exists and if it is an array.
 # Returns false (1) otherwise.
 is::array() {
+    is::_isName "${1-}" || return 1
     [[ "$(declare -p -- "${1-}" 2> /dev/null)" == "declare -"[aA]* ]]
 }
 
@@ -39,7 +56,8 @@ is::array() {
 # Determine if a given environment variable exists and if it is an associative
 # array.
 #
-# $1 - Name of environment variable.
+# $1 - Name of environment variable. Only plain variable names are accepted;
+#      anything else, such as "arr[1]", returns false.
 #
 # Examples
 #
@@ -59,6 +77,7 @@ is::array() {
 # Returns true (0) if the named variable exists and if it is an associative
 # array. Returns false (1) otherwise.
 is::associativeArray() {
+    is::_isName "${1-}" || return 1
     [[ "$(declare -p -- "${1-}" 2> /dev/null)" == "declare -A"* ]]
 }
 
@@ -89,11 +108,11 @@ is::function() {
 
 # Determine if a variable is assigned, even if it is assigned an empty value.
 #
-# $1 - Variable name to check. May include an array subscript, such as
-#      "arr[1]", to check a single element. Names that are not valid
-#      variable names return false. Do not pass untrusted input: like any
-#      Bash indirect expansion, an array subscript is evaluated, so it can
-#      run commands.
+# $1 - Variable name to check. Only plain variable names are accepted
+#      (a letter or underscore followed by letters, digits and
+#      underscores). Anything else returns false without being evaluated,
+#      including array elements such as "arr[1]". To check an array element,
+#      test it directly, as shown in the examples.
 #
 # Examples
 #
@@ -109,17 +128,19 @@ is::function() {
 #       echo "This is true, the variable is set"
 #   fi
 #
-# Returns true (0) if the variable is set, false (1) if the variable is unset.
+#   # Array elements are not accepted. Check them without is::set.
+#   arr=(zero one)
+#
+#   if [[ -n "${arr[1]+set}" ]]; then
+#       echo "arr[1] is set"
+#   fi
+#
+# Returns true (0) if the variable is set, false (1) if the variable is unset
+# or the name is not a plain variable name.
 is::set() {
-    # Indirect expansion of an invalid name is a fatal error in a script, so
-    # only expand NAME or NAME[SUBSCRIPT].
-    if [[ "${1-}" != [a-zA-Z_]* || "${1%%\[*}" == *[!a-zA-Z0-9_]* ]]; then
-        return 1
-    fi
-
-    if [[ "$1" != "${1%%\[*}" && "$1" != "${1%%\[*}"\[?*\] ]]; then
-        return 1
-    fi
-
+    # Indirect expansion evaluates array subscripts, which can run commands,
+    # and an invalid name is a fatal error in a script. Only expand plain
+    # names.
+    is::_isName "${1-}" || return 1
     [[ "${!1-a}" == "${!1-b}" ]]
 }

@@ -38,12 +38,69 @@ unittest::case::function-is-not-set() {
     ! is::set func
 }
 
-unittest::case::array-element-is-set() {
-    is::set "arr[0]"
+unittest::case::array-element-is-rejected() {
+    # Only plain variable names are accepted, even when the element is set.
+    ! is::set "arr[0]"
 }
 
 unittest::case::missing-array-element-is-not-set() {
     ! is::set "arr[1]"
+}
+
+unittest::case::subscript-is-not-evaluated() {
+    local dir result
+
+    dir=$(mktemp -d) || return 1
+    result=0
+
+    # The single quotes are intentional: this is the code that must not run.
+    # shellcheck disable=SC2016
+    if is::set 'z[$(touch "$dir/ran")]'; then
+        result=1
+    fi
+
+    if [[ -e "$dir/ran" ]]; then
+        result=1
+    fi
+
+    rm -rf "$dir"
+
+    return "$result"
+}
+
+unittest::case::name-starting-with-digit-is-not-set() {
+    ! is::set 1abc
+}
+
+unittest::case::name-with-dash-is-not-set() {
+    ! is::set a-b
+}
+
+unittest::case::non-ascii-name-is-not-set() {
+    ! is::set $'caf\xc3\xa9'
+}
+
+unittest::case::special-parameter-is-not-set() {
+    # "$1", "$@" and similar are not plain variable names.
+    ! is::set 1
+}
+
+unittest::case::name-with-underscore-and-digits-is-set() {
+    local _a1
+
+    _a1=""
+    is::set _a1
+}
+
+checkCallerLocal() {
+    is::set "$1"
+}
+
+unittest::case::caller-local-is-set() {
+    local result
+
+    result=value
+    checkCallerLocal result
 }
 
 unittest::case::empty-name-is-not-set() {
