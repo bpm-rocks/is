@@ -34,6 +34,11 @@ unittest::case::function-is-not-an-associative-array() {
 }
 
 unittest::case::associative-array-is-an-associative-array() {
+    if [[ "${BASH_VERSINFO[0]}" -lt 4 ]]; then
+        echo "Skipped ${FUNCNAME[0]}: associative arrays need Bash 4" >&2
+        return 0
+    fi
+
     # Declared here because "declare" inside unittest::setup would make
     # the variable local to the setup function.
     local -A assoc
@@ -57,4 +62,25 @@ unittest::case::option-A-is-not-an-associative-array() {
 unittest::case::no-argument-is-not-an-associative-array() {
     # Must not fail with "unbound variable" when set -u is active.
     ! is::associativeArray
+}
+
+unittest::case::subscript-is-not-evaluated() {
+    local dir result
+
+    dir=$(mktemp -d) || return 1
+    result=0
+
+    # The single quotes are intentional: this is the code that must not run.
+    # shellcheck disable=SC2016
+    if is::associativeArray 'z[$(touch "$dir/ran")]'; then
+        result=1
+    fi
+
+    if [[ -e "$dir/ran" ]]; then
+        result=1
+    fi
+
+    rm -rf "$dir"
+
+    return "$result"
 }
