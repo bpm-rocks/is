@@ -49,12 +49,22 @@ unittest::case::associative-array-is-an-array() {
     is::array assoc
 }
 
+# Bash 4.3's "declare -p" fails for an array without a value.
 unittest::case::declared-array-is-an-array() {
     # Only read by name, through declare -p.
     # shellcheck disable=SC2034
     local -a declared
 
     is::array declared
+}
+
+# A declared array that is never assigned is still an array afterwards.
+unittest::case::declared-array-is-not-changed() {
+    # shellcheck disable=SC2034
+    local -a declared
+
+    is::array declared || return 1
+    [[ -z "${declared[*]+set}" ]] && is::array declared
 }
 
 unittest::case::empty-name-is-not-an-array() {

@@ -15,6 +15,27 @@ is::_isName() {
 }
 
 
+# Internal. Write the `declare -p` output for a variable, so the caller can
+# see if it is an array. Run this only in a command substitution: it may
+# assign to the variable. It never fails, so an inherited ERR trap does not
+# run.
+#
+# Bash 4.3's `declare -p` fails for an array that is declared but has no
+# value (`local -a list`). Assigning an empty string makes it an array with
+# one element, so its attributes show. A variable that does not exist
+# becomes a plain variable, which is not an array. The assignment only
+# happens in the command substitution's subshell.
+#
+# $1 - The name to check. It must be a plain variable name.
+#
+# Returns 0.
+is::_declareArrayCheck() {
+    declare -p -- "$1" 2> /dev/null || {
+        printf -v "$1" "%s" "" 2> /dev/null && declare -p -- "$1" 2> /dev/null
+    } || :
+}
+
+
 # Determine if a given environment variable exists and if it is an array.
 # This is true for normal arrays and for associative arrays.
 #
@@ -49,7 +70,12 @@ is::_isName() {
 # Returns false (1) otherwise.
 is::array() {
     is::_isName "${1-}" || return 1
-    [[ "$(declare -p -- "${1-}" 2> /dev/null)" == "declare -"[aA]* ]]
+
+    # The command substitution must not fail: Bash 3.2 and 4.0 run an
+    # inherited ERR trap (`set -E`, as strict mode uses) inside it, which
+    # prints a stack trace with the callers' arguments. See
+    # is::_declareArrayCheck.
+    [[ "$(is::_declareArrayCheck "$1")" == "declare -"[aA]* ]]
 }
 
 
@@ -78,7 +104,9 @@ is::array() {
 # array. Returns false (1) otherwise.
 is::associativeArray() {
     is::_isName "${1-}" || return 1
-    [[ "$(declare -p -- "${1-}" 2> /dev/null)" == "declare -A"* ]]
+
+    # See is::array.
+    [[ "$(is::_declareArrayCheck "$1")" == "declare -A"* ]]
 }
 
 

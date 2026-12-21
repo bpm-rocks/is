@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+
+# Strict mode (bpm-rocks/strict) sets `set -eEu -o pipefail` and an ERR trap
+# that prints a stack trace with every caller's arguments. Checking a name
+# must never run that trap, whether or not the variable exists.
+
+# shellcheck disable=SC1091
+. bpm
+bpm::include unittest
+unittest::run
+
+unittest::teardown() {
+    rm -f strict-script
+}
+
+# Runs the given lines in a new Bash that loads this working copy of the
+# library and turns on strict mode. Sets `output` (stdout and stderr) and
+# `status`.
+runStrict() {
+    # The script's code is written as is, without expanding anything.
+    # shellcheck disable=SC2016
+    printf '%s\n' '. bpm' 'bpm::include strict' '. ../libis' 'strict::mode' "$@" > strict-script || return 1
+    status=0
+    output=$("$BASH" strict-script 2>&1) || status=$?
+}
+
+# Shows what the script did when a check fails.
+explain() {
+    echo "$1" >&2
+    echo "--- script" >&2
+    cat strict-script >&2
+    echo "--- status: $status" >&2
+    echo "--- output:" >&2
+    echo "$output" >&2
+}
+
+checkQuiet() {
+    runStrict "$@" 'echo done' || return 1
+
+    if [[ "$status" != 0 || "$output" != "done" ]]; then
+        explain "Expected only \"done\" and status 0"
+
+        return 1
+    fi
+}
+
+unittest::case::missing-is-not-an-array-quietly() {
+    checkQuiet 'if is::array missing; then echo wrong; fi' '! is::array missing' 'is::array missing || :'
+}
+
+unittest::case::missing-is-not-an-associative-array-quietly() {
+    checkQuiet 'if is::associativeArray missing; then echo wrong; fi' '! is::associativeArray missing' 'is::associativeArray missing || :'
+}
+
+unittest::case::existing-names-are-checked-quietly() {
+    checkQuiet 'arr=(a)' 'str=b' 'is::array arr' '! is::array str' '! is::associativeArray arr' \
+        '! is::associativeArray str' 'is::set str' '! is::set missing' 'is::function is::set' '! is::function missing'
+}
+
+# The stack trace shows the callers' arguments, which may hold secrets.
+unittest::case::caller-arguments-are-not-shown() {
+    # The script's code is written as is.
+    # shellcheck disable=SC2016
+    runStrict 'check() { is::array "$1" || :; is::associativeArray "$1" || :; }' 'check missing --password=hunter2' 'echo done' || return 1
+
+    if [[ "$status" != 0 || "$output" != "done" || "$output" == *hunter2* ]]; then
+        explain "Expected no stack trace"
+
+        return 1
+    fi
+}

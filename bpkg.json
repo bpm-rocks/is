@@ -1,6 +1,6 @@
 {
   "name": "is",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Functions to determine properties of variables and functions. Is this set? Is that a function?",
   "repo": "bpm-rocks/is",
   "license": "MIT",

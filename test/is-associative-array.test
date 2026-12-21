@@ -49,6 +49,28 @@ unittest::case::associative-array-is-an-associative-array() {
     is::associativeArray assoc
 }
 
+# Bash 4.3's "declare -p" fails for an associative array without a value.
+unittest::case::declared-associative-array-is-an-associative-array() {
+    if [[ "${BASH_VERSINFO[0]}" -lt 4 ]]; then
+        echo "Skipped ${FUNCNAME[0]}: associative arrays need Bash 4" >&2
+        return 0
+    fi
+
+    # Only read by name, through declare -p.
+    # shellcheck disable=SC2034
+    local -A declared
+
+    is::associativeArray declared && is::array declared
+}
+
+# Bash 4.3's "declare -p" fails for a declared variable without a value.
+unittest::case::declared-string-is-not-an-associative-array() {
+    # shellcheck disable=SC2034
+    local declared
+
+    ! is::associativeArray declared && ! is::array declared
+}
+
 unittest::case::empty-name-is-not-an-associative-array() {
     ! is::associativeArray ""
 }
