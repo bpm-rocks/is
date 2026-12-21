@@ -34,6 +34,11 @@ unittest::case::function-is-not-an-array() {
 }
 
 unittest::case::associative-array-is-an-array() {
+    if [[ "${BASH_VERSINFO[0]}" -lt 4 ]]; then
+        echo "Skipped ${FUNCNAME[0]}: associative arrays need Bash 4" >&2
+        return 0
+    fi
+
     # Declared here because "declare" inside unittest::setup would make
     # the variable local to the setup function.
     local -A assoc
