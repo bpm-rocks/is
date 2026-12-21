@@ -21,7 +21,7 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/bin/bpm" https://raw.githubusercontent.com/bpm-rocks/bpm/master/bpm
           chmod 755 "$RUNNER_TEMP/bin/bpm"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-          bpm version
+          "$RUNNER_TEMP/bin/bpm" version
 
       - name: Install dependencies
         run: bpm install
