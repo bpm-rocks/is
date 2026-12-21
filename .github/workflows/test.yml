@@ -21,19 +21,20 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/bin/bpm" https://raw.githubusercontent.com/bpm-rocks/bpm/master/bpm
           chmod 755 "$RUNNER_TEMP/bin/bpm"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          bpm version
 
-      # `bpm install` looks packages up through rawgit.com, which no longer
-      # serves files, so install the test dependencies straight from their
-      # GitHub tarballs. unittest's own dependencies go first so bpm finds
-      # them already installed and does not query the registry.
       - name: Install dependencies
-        run: |
-          for package in is assign strict time unittest; do
-            bpm install "$package" "https://github.com/bpm-rocks/$package/archive/master.tar.gz"
-          done
+        run: bpm install
 
       - name: Run tests
         run: bpm run test
+
+      # Mount the checkout at the same path: bpm stores absolute paths.
+      - name: Run tests with Bash 3.2
+        run: |
+          docker run --rm -v "$PWD:$PWD" -v "$RUNNER_TEMP/bin/bpm:/bpmbin/bpm:ro" \
+            -w "$PWD" -e HOME=/tmp bash:3.2 \
+            bash -c 'PATH=/bpmbin:$PATH; bpm-modules/.bin/unittest test/*.test'
 
       - name: ShellCheck
         run: |
